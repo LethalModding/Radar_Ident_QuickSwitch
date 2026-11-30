@@ -2,6 +2,8 @@
 using GameNetcodeStuff;
 using System;
 using System.Collections.Generic;
+using System.Reflection;
+using MonoMod.RuntimeDetour;
 using TMPro;
 using UnityEngine;
 
@@ -41,25 +43,28 @@ public class Plugin : BaseUnityPlugin
         LoadConfig();
 
         LogSource.LogMessage("Applying patches to ManualCameraRenderer...");
-        On.ManualCameraRenderer.Awake += ManualCameraRenderer_Awake;
-        On.ManualCameraRenderer.AddTransformAsTargetToRadar += ManualCameraRenderer_AddTransformAsTargetToRadar;
-        On.ManualCameraRenderer.RemoveTargetFromRadar += ManualCameraRenderer_RemoveTargetFromRadar;
+        AddHook(typeof(ManualCameraRenderer), "Awake", [], (Action<orig_Awake, ManualCameraRenderer>)ManualCameraRenderer_Awake);
+        AddHook(typeof(ManualCameraRenderer), "AddTransformAsTargetToRadar", [typeof(Transform), typeof(string), typeof(bool)], (Func<orig_AddTransformAsTargetToRadar, ManualCameraRenderer, Transform, string, bool, string>)ManualCameraRenderer_AddTransformAsTargetToRadar);
+        AddHook(typeof(ManualCameraRenderer), "RemoveTargetFromRadar", [typeof(Transform)], (Action<orig_RemoveTargetFromRadar, ManualCameraRenderer, Transform>)ManualCameraRenderer_RemoveTargetFromRadar);
 
         LogSource.LogMessage("Applying patches to PlayerControllerB...");
-        On.GameNetcodeStuff.PlayerControllerB.KillPlayerClientRpc += PlayerControllerB_KillPlayerClientRpc;
-        On.GameNetcodeStuff.PlayerControllerB.KillPlayerServerRpc += PlayerControllerB_KillPlayerServerRpc;
-        On.GameNetcodeStuff.PlayerControllerB.SendNewPlayerValuesClientRpc += PlayerControllerB_SendNewPlayerValuesClientRpc;
-        On.GameNetcodeStuff.PlayerControllerB.SendNewPlayerValuesServerRpc += PlayerControllerB_SendNewPlayerValuesServerRpc;
-        On.GameNetcodeStuff.PlayerControllerB.SpawnDeadBody += PlayerControllerB_SpawnDeadBody;
+        AddHook(typeof(PlayerControllerB), "KillPlayerClientRpc", [typeof(int), typeof(bool), typeof(Vector3), typeof(int), typeof(int)], (Action<orig_KillPlayerClientRpc, PlayerControllerB, int, bool, Vector3, int, int>)PlayerControllerB_KillPlayerClientRpc);
+        AddHook(typeof(PlayerControllerB), "KillPlayerServerRpc", [typeof(int), typeof(bool), typeof(Vector3), typeof(int), typeof(int)], (Action<orig_KillPlayerServerRpc, PlayerControllerB, int, bool, Vector3, int, int>)PlayerControllerB_KillPlayerServerRpc);
+        AddHook(typeof(PlayerControllerB), "SendNewPlayerValuesClientRpc", [typeof(ulong[])], (Action<orig_SendNewPlayerValuesClientRpc, PlayerControllerB, ulong[]>)PlayerControllerB_SendNewPlayerValuesClientRpc);
+        AddHook(typeof(PlayerControllerB), "SendNewPlayerValuesServerRpc", [typeof(ulong)], (Action<orig_SendNewPlayerValuesServerRpc, PlayerControllerB, ulong>)PlayerControllerB_SendNewPlayerValuesServerRpc);
+        AddHook(typeof(PlayerControllerB), "SpawnDeadBody", [typeof(int), typeof(Vector3), typeof(int), typeof(PlayerControllerB), typeof(int), typeof(Transform)], (Action<orig_SpawnDeadBody, PlayerControllerB, int, Vector3, int, PlayerControllerB, int, Transform>)PlayerControllerB_SpawnDeadBody);
 
         LogSource.LogMessage("Applying patch to Terminal...");
-        On.Terminal.ParsePlayerSentence += Terminal_ParsePlayerSentence;
+        AddHook(typeof(Terminal), "ParsePlayerSentence", [], (Func<orig_ParsePlayerSentence, Terminal, TerminalNode>)Terminal_ParsePlayerSentence);
 
         LogSource.LogInfo($"{MyPluginInfo.PLUGIN_GUID} v{MyPluginInfo.PLUGIN_VERSION} was loaded!");
     }
 
     private void OnDestroy()
     {
+        foreach (var hook in hooks)
+            hook.Dispose();
+        hooks.Clear();
         LogSource.LogInfo($"{MyPluginInfo.PLUGIN_GUID} v{MyPluginInfo.PLUGIN_VERSION} was unloaded!");
     }
     #endregion
@@ -216,8 +221,28 @@ public class Plugin : BaseUnityPlugin
     #endregion
 
     #region Hooked (MonoMod) Methods
+    private static readonly List<Hook> hooks = [];
+
+    private static void AddHook(Type type, string name, Type[] paramTypes, Delegate handler)
+    {
+        const BindingFlags any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        var target = type.GetMethod(name, any, null, paramTypes, null)
+            ?? throw new MissingMethodException(type.FullName, name);
+        hooks.Add(new Hook(target, handler));
+    }
+
+    private delegate void orig_Awake(ManualCameraRenderer self);
+    private delegate string orig_AddTransformAsTargetToRadar(ManualCameraRenderer self, Transform newTargetTransform, string targetName, bool isNonPlayer);
+    private delegate void orig_RemoveTargetFromRadar(ManualCameraRenderer self, Transform removeTransform);
+    private delegate void orig_KillPlayerClientRpc(PlayerControllerB self, int playerId, bool spawnBody, Vector3 bodyVelocity, int causeOfDeath, int deathAnimation);
+    private delegate void orig_KillPlayerServerRpc(PlayerControllerB self, int playerId, bool spawnBody, Vector3 bodyVelocity, int causeOfDeath, int deathAnimation);
+    private delegate void orig_SendNewPlayerValuesClientRpc(PlayerControllerB self, ulong[] playerSteamIds);
+    private delegate void orig_SendNewPlayerValuesServerRpc(PlayerControllerB self, ulong newPlayerSteamId);
+    private delegate void orig_SpawnDeadBody(PlayerControllerB self, int playerId, Vector3 bodyVelocity, int causeOfDeath, PlayerControllerB deadPlayerController, int deathAnimation, Transform overridePosition);
+    private delegate TerminalNode orig_ParsePlayerSentence(Terminal self);
+
     private static void ManualCameraRenderer_Awake(
-        On.ManualCameraRenderer.orig_Awake orig,
+        orig_Awake orig,
         ManualCameraRenderer self
     )
     {
@@ -237,7 +262,7 @@ public class Plugin : BaseUnityPlugin
     }
 
     private static string ManualCameraRenderer_AddTransformAsTargetToRadar(
-        On.ManualCameraRenderer.orig_AddTransformAsTargetToRadar orig,
+        orig_AddTransformAsTargetToRadar orig,
         ManualCameraRenderer self,
         Transform newTargetTransform,
         string targetName,
@@ -252,7 +277,7 @@ public class Plugin : BaseUnityPlugin
     }
 
     private static void ManualCameraRenderer_RemoveTargetFromRadar(
-        On.ManualCameraRenderer.orig_RemoveTargetFromRadar orig,
+        orig_RemoveTargetFromRadar orig,
         ManualCameraRenderer self,
         Transform removeTransform
     )
@@ -264,7 +289,7 @@ public class Plugin : BaseUnityPlugin
     }
 
     private void PlayerControllerB_KillPlayerServerRpc(
-        On.GameNetcodeStuff.PlayerControllerB.orig_KillPlayerServerRpc orig,
+        orig_KillPlayerServerRpc orig,
         PlayerControllerB self,
         int playerId,
         bool spawnBody,
@@ -280,7 +305,7 @@ public class Plugin : BaseUnityPlugin
     }
 
     private void PlayerControllerB_KillPlayerClientRpc(
-        On.GameNetcodeStuff.PlayerControllerB.orig_KillPlayerClientRpc orig,
+        orig_KillPlayerClientRpc orig,
         PlayerControllerB self,
         int playerId,
         bool spawnBody,
@@ -296,7 +321,7 @@ public class Plugin : BaseUnityPlugin
     }
 
     private void PlayerControllerB_SendNewPlayerValuesServerRpc(
-        On.GameNetcodeStuff.PlayerControllerB.orig_SendNewPlayerValuesServerRpc orig,
+        orig_SendNewPlayerValuesServerRpc orig,
         PlayerControllerB self,
         ulong newPlayerSteamId
     )
@@ -308,7 +333,7 @@ public class Plugin : BaseUnityPlugin
     }
 
     private void PlayerControllerB_SendNewPlayerValuesClientRpc(
-        On.GameNetcodeStuff.PlayerControllerB.orig_SendNewPlayerValuesClientRpc orig,
+        orig_SendNewPlayerValuesClientRpc orig,
         PlayerControllerB self,
         ulong[] playerSteamIds
     )
@@ -320,7 +345,7 @@ public class Plugin : BaseUnityPlugin
     }
 
     private void PlayerControllerB_SpawnDeadBody(
-        On.GameNetcodeStuff.PlayerControllerB.orig_SpawnDeadBody orig,
+        orig_SpawnDeadBody orig,
         PlayerControllerB self,
         int playerId,
         Vector3 bodyVelocity,
@@ -348,7 +373,7 @@ public class Plugin : BaseUnityPlugin
     }
 
     private TerminalNode Terminal_ParsePlayerSentence(
-        On.Terminal.orig_ParsePlayerSentence orig,
+        orig_ParsePlayerSentence orig,
         Terminal self
     )
     {
