@@ -1,5 +1,10 @@
 # Changelog for Radar Ident QuickSwitch
 
+## [0.2.1] - 2026-11-30
+
+- Updated the player death and dead-body hooks for Lethal Company v81, whose signatures changed; the mod failed to load on it.
+- Builds against the LethalCompany.GameLibs.Steam reference package, with no game install needed.
+
 ## [0.2.0] - 2023-12-30
 
 - Added configuration support (at the moment, just Enable/Disable).

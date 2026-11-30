@@ -48,11 +48,11 @@ public class Plugin : BaseUnityPlugin
         AddHook(typeof(ManualCameraRenderer), "RemoveTargetFromRadar", [typeof(Transform)], (Action<orig_RemoveTargetFromRadar, ManualCameraRenderer, Transform>)ManualCameraRenderer_RemoveTargetFromRadar);
 
         LogSource.LogMessage("Applying patches to PlayerControllerB...");
-        AddHook(typeof(PlayerControllerB), "KillPlayerClientRpc", [typeof(int), typeof(bool), typeof(Vector3), typeof(int), typeof(int)], (Action<orig_KillPlayerClientRpc, PlayerControllerB, int, bool, Vector3, int, int>)PlayerControllerB_KillPlayerClientRpc);
-        AddHook(typeof(PlayerControllerB), "KillPlayerServerRpc", [typeof(int), typeof(bool), typeof(Vector3), typeof(int), typeof(int)], (Action<orig_KillPlayerServerRpc, PlayerControllerB, int, bool, Vector3, int, int>)PlayerControllerB_KillPlayerServerRpc);
+        AddHook(typeof(PlayerControllerB), "KillPlayerClientRpc", [typeof(int), typeof(bool), typeof(Vector3), typeof(int), typeof(int), typeof(Vector3), typeof(bool)], (Action<orig_KillPlayerClientRpc, PlayerControllerB, int, bool, Vector3, int, int, Vector3, bool>)PlayerControllerB_KillPlayerClientRpc);
+        AddHook(typeof(PlayerControllerB), "KillPlayerServerRpc", [typeof(int), typeof(bool), typeof(Vector3), typeof(int), typeof(int), typeof(Vector3), typeof(bool)], (Action<orig_KillPlayerServerRpc, PlayerControllerB, int, bool, Vector3, int, int, Vector3, bool>)PlayerControllerB_KillPlayerServerRpc);
         AddHook(typeof(PlayerControllerB), "SendNewPlayerValuesClientRpc", [typeof(ulong[])], (Action<orig_SendNewPlayerValuesClientRpc, PlayerControllerB, ulong[]>)PlayerControllerB_SendNewPlayerValuesClientRpc);
         AddHook(typeof(PlayerControllerB), "SendNewPlayerValuesServerRpc", [typeof(ulong)], (Action<orig_SendNewPlayerValuesServerRpc, PlayerControllerB, ulong>)PlayerControllerB_SendNewPlayerValuesServerRpc);
-        AddHook(typeof(PlayerControllerB), "SpawnDeadBody", [typeof(int), typeof(Vector3), typeof(int), typeof(PlayerControllerB), typeof(int), typeof(Transform)], (Action<orig_SpawnDeadBody, PlayerControllerB, int, Vector3, int, PlayerControllerB, int, Transform>)PlayerControllerB_SpawnDeadBody);
+        AddHook(typeof(PlayerControllerB), "SpawnDeadBody", [typeof(int), typeof(Vector3), typeof(int), typeof(PlayerControllerB), typeof(int), typeof(Transform), typeof(Transform), typeof(Vector3)], (Action<orig_SpawnDeadBody, PlayerControllerB, int, Vector3, int, PlayerControllerB, int, Transform, Transform, Vector3>)PlayerControllerB_SpawnDeadBody);
 
         LogSource.LogMessage("Applying patch to Terminal...");
         AddHook(typeof(Terminal), "ParsePlayerSentence", [], (Func<orig_ParsePlayerSentence, Terminal, TerminalNode>)Terminal_ParsePlayerSentence);
@@ -234,11 +234,11 @@ public class Plugin : BaseUnityPlugin
     private delegate void orig_Awake(ManualCameraRenderer self);
     private delegate string orig_AddTransformAsTargetToRadar(ManualCameraRenderer self, Transform newTargetTransform, string targetName, bool isNonPlayer);
     private delegate void orig_RemoveTargetFromRadar(ManualCameraRenderer self, Transform removeTransform);
-    private delegate void orig_KillPlayerClientRpc(PlayerControllerB self, int playerId, bool spawnBody, Vector3 bodyVelocity, int causeOfDeath, int deathAnimation);
-    private delegate void orig_KillPlayerServerRpc(PlayerControllerB self, int playerId, bool spawnBody, Vector3 bodyVelocity, int causeOfDeath, int deathAnimation);
+    private delegate void orig_KillPlayerClientRpc(PlayerControllerB self, int playerId, bool spawnBody, Vector3 bodyVelocity, int causeOfDeath, int deathAnimation, Vector3 positionOffset, bool setOverrideDropItems);
+    private delegate void orig_KillPlayerServerRpc(PlayerControllerB self, int playerId, bool spawnBody, Vector3 bodyVelocity, int causeOfDeath, int deathAnimation, Vector3 positionOffset, bool setOverrideDropItems);
     private delegate void orig_SendNewPlayerValuesClientRpc(PlayerControllerB self, ulong[] playerSteamIds);
     private delegate void orig_SendNewPlayerValuesServerRpc(PlayerControllerB self, ulong newPlayerSteamId);
-    private delegate void orig_SpawnDeadBody(PlayerControllerB self, int playerId, Vector3 bodyVelocity, int causeOfDeath, PlayerControllerB deadPlayerController, int deathAnimation, Transform overridePosition);
+    private delegate void orig_SpawnDeadBody(PlayerControllerB self, int playerId, Vector3 bodyVelocity, int causeOfDeath, PlayerControllerB deadPlayerController, int deathAnimation, Transform setPhysicsParent, Transform overridePosition, Vector3 positionOffset);
     private delegate TerminalNode orig_ParsePlayerSentence(Terminal self);
 
     private static void ManualCameraRenderer_Awake(
@@ -295,10 +295,12 @@ public class Plugin : BaseUnityPlugin
         bool spawnBody,
         Vector3 bodyVelocity,
         int causeOfDeath,
-        int deathAnimation
+        int deathAnimation,
+        Vector3 positionOffset,
+        bool setOverrideDropItems
     )
     {
-        orig(self, playerId, spawnBody, bodyVelocity, causeOfDeath, deathAnimation);
+        orig(self, playerId, spawnBody, bodyVelocity, causeOfDeath, deathAnimation, positionOffset, setOverrideDropItems);
 
         // TODO: Downgrade to just modifying the label of the player that died
         TrackAllRadarTargets();
@@ -311,10 +313,12 @@ public class Plugin : BaseUnityPlugin
         bool spawnBody,
         Vector3 bodyVelocity,
         int causeOfDeath,
-        int deathAnimation
+        int deathAnimation,
+        Vector3 positionOffset,
+        bool setOverrideDropItems
     )
     {
-        orig(self, playerId, spawnBody, bodyVelocity, causeOfDeath, deathAnimation);
+        orig(self, playerId, spawnBody, bodyVelocity, causeOfDeath, deathAnimation, positionOffset, setOverrideDropItems);
 
         // TODO: Downgrade to just modifying the label of the player that died
         TrackAllRadarTargets();
@@ -352,10 +356,12 @@ public class Plugin : BaseUnityPlugin
         int causeOfDeath,
         PlayerControllerB deadPlayerController,
         int deathAnimation,
-        Transform overridePosition
+        Transform setPhysicsParent,
+        Transform overridePosition,
+        Vector3 positionOffset
     )
     {
-        orig(self, playerId, bodyVelocity, causeOfDeath, deadPlayerController, deathAnimation, overridePosition);
+        orig(self, playerId, bodyVelocity, causeOfDeath, deadPlayerController, deathAnimation, setPhysicsParent, overridePosition, positionOffset);
 
         // TODO: Downgrade to just modifying the label of the player that died
         TrackAllRadarTargets();
