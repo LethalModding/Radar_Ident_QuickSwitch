@@ -10,7 +10,7 @@
 
 Radar Ident QuickSwitch lets terminal operators switch radar targets with a single-digit identifier by default — faster QoL for the ship terminal.
 
-Compatible with game v40 or v45; tested with MoreCompany.
+Built and tested against game v81; tested with MoreCompany.
 
 ## Quick start
 
@@ -41,11 +41,10 @@ PlayerMapNumbers assigns radar IDs too, so the two cannot be installed together.
 
 ## Building
 
-The plugin is C# targeting `netstandard2.1` for Lethal Company (Unity 2022.3) on BepInEx 5.4, and hooks the game with MonoMod `On.*` detours. Labels are TextMeshPro text on the map dots.
+The plugin is C# targeting `netstandard2.1` for Lethal Company (Unity 2022.3) on BepInEx 5.4, and hooks the game with MonoMod RuntimeDetour. Labels are TextMeshPro text on the map dots.
 
 - `PlayerMapNumbers/Plugin.cs` holds the plugin, config, hooks and labels. The folder name is historical; the plugin GUID is `com.lethalmodding.radar_ident_quickswitch`.
-- Run `dotnet restore "Radar Ident QuickSwitch.sln"`. Game DLL references are HintPaths to your local install.
-- At runtime the plugin needs MMHOOK_Assembly-CSharp.
+- Run `dotnet restore "Radar Ident QuickSwitch.sln"`. Game references come from the LethalCompany.GameLibs.Steam NuGet package; no game install is needed.
 - To test by hand, copy the built DLL into a BepInEx profile.
 - `Thunderstore/` has the manifest and default config used for releases. The manifest marks `dslogget-PlayerMapNumbers` as incompatible on purpose.
 
