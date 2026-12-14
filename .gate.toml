@@ -1,2 +1,4 @@
+inert = ["**/*.md", "docs/**", "Thunderstore/**"]
+
 [gates.restore]
 run = "dotnet restore \"Radar Ident QuickSwitch.sln\""
