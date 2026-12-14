@@ -60,3 +60,7 @@ The plugin is C# targeting `netstandard2.1` for Lethal Company (Unity 2022.3) on
 ## License
 
 MIT — see [LICENSE.md](LICENSE.md). Upstream reference: MIT [PlayerMapNumbers](https://thunderstore.io/c/lethal-company/p/dslogget/PlayerMapNumbers/) by dslogget.
+
+## Releasing
+
+Run `rgit release vX.Y.Z`: it bumps `Thunderstore/manifest.json` and the csproj `<Version>`, updates the changelog, tags and pushes. The `release` workflow then builds, creates the GitHub release with the Thunderstore zip attached, and publishes to Thunderstore. That last step needs the `THUNDERSTORE_API_TOKEN` repo secret; without it only the publish job fails, and after adding it you can rerun just that step from Actions via `release` > Run workflow with the tag.

@@ -1,0 +1,35 @@
+[config]
+schemaVersion = "0.0.1"
+
+[package]
+namespace = "LethalModding"
+name = "Radar_Ident_QuickSwitch"
+# Overridden by --package-version from the tag.
+versionNumber = "0.0.0"
+description = "Adds numbers over player radar icons, enabling for faster terminal switching."
+websiteUrl = "https://lethalmodding.com/"
+containsNsfwContent = false
+
+[package.dependencies]
+BepInEx-BepInExPack = "5.4.2100"
+
+[build]
+icon = "Thunderstore/icon.png"
+readme = "README.md"
+outdir = "build"
+
+[[build.copy]]
+source = "CHANGELOG.md"
+target = "CHANGELOG.md"
+
+[[build.copy]]
+source = "PlayerMapNumbers/bin/Release/netstandard2.1/com.lethalmodding.radar_ident_quickswitch.dll"
+target = "BepInEx/plugins/Radar_Ident_QuickSwitch/"
+
+[[build.copy]]
+source = "Thunderstore/config"
+target = "BepInEx/config"
+
+[publish]
+communities = ["lethal-company"]
+categories = ["bepinex", "mods", "client-side"]
