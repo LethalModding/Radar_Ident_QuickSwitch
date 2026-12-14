@@ -28,3 +28,19 @@ jobs:
       - uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
         with:
           category: /language:${{ matrix.language }}
+
+  # One job for branch protection to require: a matrix leg that never ran must not read as passing.
+  all-checks:
+    if: always()
+    needs: [analyze]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fail unless the analysis succeeded or was skipped
+        env:
+          RESULT: ${{ needs.analyze.result }}
+        run: |
+          case "$RESULT" in
+            success | skipped) ;;
+            *) echo "analyze=$RESULT" >&2; exit 1 ;;
+          esac
