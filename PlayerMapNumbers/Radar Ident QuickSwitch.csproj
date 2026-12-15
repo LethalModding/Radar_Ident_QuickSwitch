@@ -9,7 +9,7 @@
 		<AssemblyName>com.lethalmodding.radar_ident_quickswitch</AssemblyName>
 		<Copyright>Rethunk.Tech, LLC. 2023</Copyright>
 		<Product>Radar Ident QuickSwitch</Product>
-		<Version>0.2.1</Version>
+		<Version>0.2.2</Version>
 
 		<Description>
 			Adds numbers over player radar icons, enabling for faster terminal switching.

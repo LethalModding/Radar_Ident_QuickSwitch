@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-15
+
 - Pinned the BepInEx packages and bumped the test SDK and CI action pins; no change to mod behaviour.
 
 ## [0.2.1] - 2026-11-30
