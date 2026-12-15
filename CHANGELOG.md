@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Pinned the BepInEx packages and bumped the test SDK and CI action pins; no change to mod behaviour.
+
 ## [0.2.1] - 2026-11-30
 
 - Updated the player death and dead-body hooks for Lethal Company v81, whose signatures changed; the mod failed to load on it.
